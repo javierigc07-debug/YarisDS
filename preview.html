@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+<meta charset='UTF-8'>
+<title>YarisDS — Preview 256x192 (DS Lite)</title>
+<style>
+  body { background: #14171d; color: #e6edf3; font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; margin: 16px; }
+  .ds-shell { background: #20242c; border: 2px solid #353c4a; border-radius: 18px; padding: 18px 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; box-shadow: 0 18px 40px rgba(0,0,0,.6); }
+  .hinge { width: 540px; height: 14px; background: linear-gradient(#2d333f, #181c23); border-radius: 7px; border: 1px solid #3c4454; }
+  canvas { width: 512px; height: 384px; image-rendering: pixelated; border: 3px solid #0b0d11; background: #080a0e; cursor: pointer; }
+  .controls { margin-top: 12px; display: flex; gap: 12px; align-items: center; font-size: 13px; color: #9aa6b8; }
+  button { background: #263042; color: #fff; border: 1px solid #3f5270; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: #28c3f5; }
+</style>
+</head>
+<body>
+  <div class='ds-shell'>
+    <canvas id='top' width='256' height='192'></canvas>
+    <div class='hinge'></div>
+    <canvas id='bot' width='256' height='192'></canvas>
+  </div>
+  <div class='controls'>
+    <span>Resolucion nativa DS Lite: 256x192 (escala 2x) — Toca las pestanas abajo</span>
+    <button onclick='revSpike()'>Acelerar (Shift Light)</button>
+    <button onclick='toggleAutoZoom()'>Zoom: <span id='zoomLbl'>AUTO</span></button>
+    <button onclick='st.mapHeadingUp=!st.mapHeadingUp'>Rotacion: <span id='rotLbl'>NFS (HEADING)</span></button>
+  </div>
+<script src='tools/valencia_map_preview.js'></script>
+<script>
+const YARIS_IMG = new Image();
+YARIS_IMG.src = 'data:image/png;base64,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';
+
+const topC = document.getElementById('top'), topCtx = topC.getContext('2d');
+const botC = document.getElementById('bot'), botCtx = botC.getContext('2d');
+topCtx.imageSmoothingEnabled = false;
+botCtx.imageSmoothingEnabled = false;
+
+const C = {
+  BG:'#080a0e', CARD:'#12161e', CARD_D:'#0d1016', BORDER:'#343e4e',
+  WHITE:'#f5f8ff', MUTED:'#8a96a8', DIM:'#2c323e',
+  CYAN:'#28c3f5', GREEN:'#34e16e', GREEN_D:'#103c20',
+  YELLOW:'#fac82d', AMBER:'#fa9623', AMBER_D:'#442a0c',
+  RED:'#f53a3a', RED_D:'#481212', ORANGE:'#ff6923'
+};
+
+let st = {
+  tab: 0, demo: true, shiftRpm: 5800, frame: 0,
+  maxRpm: 0, maxSpeed: 0, maxTemp: 88, spike: 0,
+  rpm: 2400, speed: 62, coolant: 89, iat: 31, tps: 38, load: 34, maf: 4.2, stft: 1.5, ltft: 2.0, batt: 13.8, l100: 6.4,
+  misf: [0, 0, 2, 0], cylSt: [1, 1, 2, 1], dtcs: [],
+  // NFS Most Wanted Minimap state (Valencia, Venezuela)
+  mapDist: 0, mapX: 0, mapY: 0, mapHeading: 0,
+  mapZoom: 0.14, mapAutoZoom: true, mapManualZoom: 0.14, mapHeadingUp: true,
+  mapZone: 'AV. BOLIVAR NORTE'
+};
+function revSpike(){ st.spike = 90; }
+function toggleAutoZoom(){
+  st.mapAutoZoom = !st.mapAutoZoom;
+  document.getElementById('zoomLbl').textContent = st.mapAutoZoom ? 'AUTO' : 'MANUAL';
+}
+
+function tempCol(t){ return t>=100?C.RED : t>=95?C.AMBER : t>=70?C.GREEN : C.CYAN; }
+function cylCol(s){ return s===1?C.GREEN : s===2?C.AMBER : s===3?C.RED : C.MUTED; }
+function cylLbl(s){ return s===1?'OK' : s===2?'WARN' : s===3?'FALLA' : '--'; }
+
+function rect(ctx,x,y,w,h,col){ ctx.strokeStyle=col; ctx.lineWidth=1; ctx.strokeRect(x+0.5,y+0.5,w-1,h-1); }
+function fill(ctx,x,y,w,h,col){ ctx.fillStyle=col; ctx.fillRect(x,y,w,h); }
+function txt(ctx,x,y,s,col,sz,align){
+  sz = sz || 8; align = align || 'left';
+  ctx.fillStyle=col; ctx.font='bold '+sz+'px monospace'; ctx.textAlign=align; ctx.textBaseline='top'; ctx.fillText(s,x,y);
+}
+function hbar(ctx,x,y,w,h,f,fg,bg){
+  f=Math.max(0,Math.min(1,f)); fill(ctx,x,y,w,h,bg); fill(ctx,x,y,Math.round(w*f),h,fg);
+}
+function segBar(ctx,x,y,w,h,segs,lit,cL,cM,cH){
+  const gap=2, sw=Math.max(2,Math.floor((w-(segs-1)*gap)/segs));
+  for(let i=0;i<segs;i++){
+    const p=i/segs;
+    const col = i<lit ? (p<0.55?cL:p<0.8?cM:cH) : (p<0.55?C.GREEN_D:p<0.8?C.AMBER_D:C.RED_D);
+    fill(ctx,x+i*(sw+gap),y,sw,h,col);
+  }
+}
+
+function drawTopGeneral(ctx){
+  fill(ctx,0,0,256,192,C.BG);
+  const flash = st.rpm >= st.shiftRpm && ((Math.floor(st.frame/6)&1)===1);
+  if(flash){ rect(ctx,0,0,256,192,C.RED); rect(ctx,1,1,254,190,C.RED); }
+
+  rect(ctx,6,5,244,15,C.BORDER);
+  segBar(ctx,9,8,238,9,24,Math.min(24,Math.floor(st.rpm*24/8000)),C.GREEN,C.YELLOW,C.RED);
+
+  txt(ctx,8,23,'YARIS 2NZ-FE',C.MUTED,8,'left');
+  txt(ctx,128,23,Math.round(st.rpm)+' RPM',flash?C.RED:C.CYAN,8,'center');
+  txt(ctx,248,23,st.demo?'DEMO':'OBD OK',st.demo?C.CYAN:C.GREEN,8,'right');
+
+  // Center hero: VELOCIDAD
+  fill(ctx,62,39,132,98,C.CARD); rect(ctx,62,39,132,98,flash?C.RED:C.CYAN);
+  fill(ctx,63,40,130,14,C.CARD_D); fill(ctx,63,54,130,1,C.DIM);
+  txt(ctx,128,43,'VELOCIDAD',C.MUTED,8,'center');
+  txt(ctx,128,59,''+Math.round(st.speed),C.WHITE,34,'center');
+  txt(ctx,128,95,'KM/H',C.CYAN,9,'center');
+  rect(ctx,72,111,112,8,C.DIM); hbar(ctx,74,113,108,4,st.speed/180,C.CYAN,C.CARD_D);
+  txt(ctx,128,123,'MAX '+Math.round(st.maxSpeed),C.MUTED,8,'center');
+
+  // Left quick boxes
+  const tc=tempCol(st.coolant);
+  fill(ctx,6,39,50,46,C.CARD_D); rect(ctx,6,39,50,46,C.DIM);
+  txt(ctx,31,44,'TEMP',C.MUTED,8,'center'); txt(ctx,31,58,st.coolant+'°C',tc,9,'center');
+  hbar(ctx,11,74,40,4,(st.coolant-40)/80,tc,C.DIM);
+
+  fill(ctx,6,91,50,46,C.CARD_D); rect(ctx,6,91,50,46,C.DIM);
+  txt(ctx,31,96,'TPS',C.MUTED,8,'center'); txt(ctx,31,110,Math.round(st.tps)+'%',C.WHITE,9,'center');
+  hbar(ctx,11,126,40,4,st.tps/100,C.CYAN,C.DIM);
+
+  // Right quick boxes
+  fill(ctx,200,39,50,46,C.CARD_D); rect(ctx,200,39,50,46,C.DIM);
+  txt(ctx,225,44,'BATT',C.MUTED,8,'center'); txt(ctx,225,58,st.batt.toFixed(1)+'V',C.GREEN,9,'center');
+  hbar(ctx,205,74,40,4,(st.batt-11)/3.8,C.GREEN,C.DIM);
+
+  fill(ctx,200,91,50,46,C.CARD_D); rect(ctx,200,91,50,46,C.DIM);
+  txt(ctx,225,96,'L/100',C.MUTED,8,'center'); txt(ctx,225,110,st.l100.toFixed(1),C.CYAN,9,'center');
+  hbar(ctx,205,126,40,4,st.l100/15,C.AMBER,C.DIM);
+
+  // Bottom strip
+  fill(ctx,6,146,244,38,C.CARD_D); rect(ctx,6,146,244,38,C.DIM);
+  txt(ctx,48,152,'CARGA',C.MUTED,8,'center'); txt(ctx,48,165,Math.round(st.load)+'%',C.WHITE,9,'center');
+  fill(ctx,88,151,1,28,C.DIM);
+  txt(ctx,128,152,'MAF',C.MUTED,8,'center'); txt(ctx,128,165,st.maf.toFixed(1)+'g/s',C.WHITE,9,'center');
+  fill(ctx,168,151,1,28,C.DIM);
+  txt(ctx,208,152,'DTC',C.MUTED,8,'center'); txt(ctx,208,165,'0 COD',C.GREEN,9,'center');
+}
+
+function drawTopDash(ctx){
+  fill(ctx,0,0,256,192,C.BG);
+  const flash = st.rpm >= st.shiftRpm && ((Math.floor(st.frame/6)&1)===1);
+  if(flash){ rect(ctx,0,0,256,192,C.RED); rect(ctx,1,1,254,190,C.RED); }
+
+  txt(ctx,6,4,'YARIS 2NZ-FE',C.MUTED,8,'left');
+  if(flash) txt(ctx,128,4,'SHIFT!',C.RED,8,'center');
+  txt(ctx,250,4,st.demo?'DEMO':'OBD OK',st.demo?C.CYAN:C.GREEN,8,'right');
+  fill(ctx,6,16,244,1,C.DIM);
+
+  const cx=128, cy=108, rIn=46, rOut=56;
+  const deg2rad = d => d*Math.PI/180;
+  function arc(d0,d1,col,ri,ro){
+    ri=ri||rIn; ro=ro||rOut;
+    ctx.beginPath(); ctx.arc(cx,cy,(ri+ro)/2,deg2rad(d0),deg2rad(d1));
+    ctx.strokeStyle=col; ctx.lineWidth=(ro-ri); ctx.stroke();
+  }
+  arc(135,405,C.DIM);
+  const endD = 135 + Math.min(8000,st.rpm)/8000*270;
+  if(endD>135) arc(135,Math.min(endD,303.75),C.CYAN);
+  if(endD>303.75) arc(303.75,Math.min(endD,344.25),C.AMBER);
+  arc(344.25,405,C.RED,rOut-2,rOut);
+  if(endD>344.25) arc(344.25,endD,C.RED);
+
+  for(let k=0;k<=8;k++){
+    const rad=deg2rad(135+k/8*270), co=Math.cos(rad), si=Math.sin(rad);
+    ctx.beginPath(); ctx.moveTo(cx+co*(rIn-1),cy+si*(rIn-1)); ctx.lineTo(cx+co*(rOut+1),cy+si*(rOut+1));
+    ctx.strokeStyle=C.BG; ctx.lineWidth=2; ctx.stroke();
+    txt(ctx,cx+co*37,cy+si*37-4,''+k,k>=7?C.RED:(k>=5?C.AMBER:C.CYAN),8,'center');
+  }
+  const nrad=deg2rad(endD);
+  ctx.beginPath(); ctx.moveTo(cx+Math.cos(nrad)*24,cy+Math.sin(nrad)*24);
+  ctx.lineTo(cx+Math.cos(nrad)*48,cy+Math.sin(nrad)*48);
+  ctx.strokeStyle=C.ORANGE; ctx.lineWidth=3; ctx.stroke();
+
+  txt(ctx,cx,cy-10,''+Math.round(st.rpm),C.WHITE,16,'center');
+  txt(ctx,cx,cy+9,'RPM',C.MUTED,8,'center');
+
+  const tc=tempCol(st.coolant);
+  txt(ctx,6,26,'COOLANT',C.MUTED,8); txt(ctx,6,37,st.coolant+'°C',tc,15); hbar(ctx,6,55,50,4,(st.coolant-40)/80,tc,C.DIM);
+  txt(ctx,6,76,'IAT',C.MUTED,8); txt(ctx,6,87,st.iat+'°C',C.WHITE,15);
+  txt(ctx,6,126,'MAF',C.MUTED,8); txt(ctx,6,137,st.maf.toFixed(1),C.WHITE,15); txt(ctx,6,155,'g/s',C.MUTED,8);
+
+  txt(ctx,250,26,'KM/H',C.MUTED,8,'right'); txt(ctx,250,37,''+Math.round(st.speed),C.WHITE,15,'right');
+  txt(ctx,250,76,'TPS',C.MUTED,8,'right'); txt(ctx,250,87,Math.round(st.tps)+'%',C.WHITE,15,'right'); hbar(ctx,200,105,50,4,st.tps/100,C.CYAN,C.DIM);
+  txt(ctx,250,126,'BATT',C.MUTED,8,'right'); txt(ctx,250,137,st.batt.toFixed(1)+'V',C.GREEN,9,'right'); hbar(ctx,200,149,50,4,(st.batt-11)/3.8,C.GREEN,C.DIM);
+}
+
+function drawTopYaris(ctx){
+  fill(ctx,0,0,256,192,C.BG);
+  rect(ctx,6,5,244,16,C.BORDER);
+  segBar(ctx,9,8,238,10,24,Math.min(24,Math.floor(st.rpm*24/8000)),C.GREEN,C.YELLOW,C.RED);
+
+  txt(ctx,118,25,Math.round(st.rpm)+' RPM',st.rpm>=st.shiftRpm?C.RED:C.GREEN,9,'center');
+  fill(ctx,200,24,50,11,C.CARD); rect(ctx,200,24,50,11,C.BORDER);
+  txt(ctx,225,26,'YarisDS',C.WHITE,8,'center');
+
+  fill(ctx,8,40,116,98,C.CARD); rect(ctx,8,40,116,98,C.BORDER);
+  fill(ctx,9,41,114,15,C.CARD_D); fill(ctx,9,56,114,1,C.DIM);
+  txt(ctx,66,44,'VELOCIDAD',C.MUTED,8,'center');
+  txt(ctx,84,62,''+Math.round(st.speed),C.WHITE,26,'right');
+  txt(ctx,88,77,'KM/H',C.MUTED,8,'left');
+  rect(ctx,16,96,100,9,C.DIM); hbar(ctx,18,98,96,5,st.speed/180,C.CYAN,C.CARD_D);
+  txt(ctx,66,116,'MAX '+Math.round(st.maxSpeed)+' KM/H',C.MUTED,8,'center');
+
+  if(YARIS_IMG.complete) ctx.drawImage(YARIS_IMG, 132 + Math.floor((116-94)/2), 44, 94, 56);
+  const tc=tempCol(st.coolant);
+  rect(ctx,134,108,112,11,C.BORDER);
+  const tLit = Math.max(1, Math.min(12, Math.floor((st.coolant-40)*12/70)));
+  segBar(ctx,136,110,108,7,12,tLit,C.CYAN,C.GREEN,C.RED);
+  txt(ctx,190,123,'TEMP '+st.coolant+'°C',tc,9,'center');
+
+  fill(ctx,8,148,240,36,C.CARD_D); rect(ctx,8,148,240,36,C.DIM);
+  txt(ctx,48,153,'LOAD',C.MUTED,8,'center'); txt(ctx,48,166,Math.round(st.load)+'%',C.WHITE,9,'center');
+  fill(ctx,88,153,1,26,C.DIM);
+  txt(ctx,128,153,'STFT',C.MUTED,8,'center'); txt(ctx,128,166,(st.stft>=0?'+':'')+st.stft.toFixed(1)+'%',C.WHITE,9,'center');
+  fill(ctx,168,153,1,26,C.DIM);
+  txt(ctx,208,153,'BATT',C.MUTED,8,'center'); txt(ctx,208,166,st.batt.toFixed(1)+'V',C.GREEN,9,'center');
+}
+
+function drawMiniStat(ctx,x,y,lbl,val,vcol){
+  fill(ctx,x,y,118,26,C.CARD); rect(ctx,x,y,118,26,C.DIM);
+  txt(ctx,x+6,y+9,lbl,C.MUTED,8,'left');
+  txt(ctx,x+112,y+9,val,vcol,8,'right');
+}
+
+// ── Need for Speed: Most Wanted Minimap (Valencia, Venezuela) ─────────────────
+const VALENCIA_ZONES = [
+  { name: 'AV. BOLIVAR NORTE', x: -440, y: -940 },
+  { name: 'EL VINEDO', x: -570, y: 498 },
+  { name: 'PREBO', x: -1550, y: 350 },
+  { name: 'GUAPARO', x: -820, y: 2710 },
+  { name: 'NAGUANAGUA', x: -1050, y: 4200 },
+  { name: 'BARBULA / UC', x: -800, y: 7800 },
+  { name: 'MANONGO / SAMBIL', x: 330, y: 3600 },
+  { name: 'EL TRIGAL', x: 630, y: 2600 },
+  { name: 'AUTOPISTA DEL ESTE', x: 900, y: 1220 },
+  { name: 'SAN DIEGO', x: 3400, y: 3600 },
+  { name: 'SAN DIEGO NORTE', x: 3600, y: 7000 },
+  { name: 'SAN BLAS', x: 740, y: -160 },
+  { name: 'CENTRO', x: -350, y: -1450 },
+  { name: 'AV. CEDENO', x: 160, y: -830 },
+  { name: 'ZONA INDUSTRIAL', x: 1800, y: -3900 },
+  { name: 'FLOR AMARILLO', x: 2800, y: -6800 },
+  { name: 'LOS GUAYOS', x: 6500, y: -1600 },
+  { name: 'TOCUYITO', x: -7200, y: -6600 },
+];
+
+function nearestZone(x, y) {
+  let best = 'VALENCIA', bd = 1e12;
+  for (const z of VALENCIA_ZONES) {
+    const d = (z.x - x) * (z.x - x) + (z.y - y) * (z.y - y);
+    if (d < bd) { bd = d; best = z.name; }
+  }
+  return best;
+}
+
+function updateDemoGps() {
+  if (typeof VALENCIA_DEMO_ROUTE === 'undefined' || VALENCIA_DEMO_ROUTE.length < 2) return;
+  const route = VALENCIA_DEMO_ROUTE;
+  // Compute total loop length once
+  if (!st._routeSegs) {
+    st._routeSegs = [];
+    st._routeTotal = 0;
+    for (let i = 0; i < route.length - 1; i++) {
+      const dx = route[i+1][0] - route[i][0];
+      const dy = route[i+1][1] - route[i][1];
+      const len = Math.hypot(dx, dy);
+      st._routeSegs.push({ x0: route[i][0], y0: route[i][1], dx, dy, len, acc: st._routeTotal });
+      st._routeTotal += len;
+    }
+  }
+  // Advance along Valencia route proportional to speed (slightly accelerated for lively preview)
+  const mps = (st.speed / 3.6) * 0.035;
+  st.mapDist = (st.mapDist + mps) % st._routeTotal;
+  let seg = st._routeSegs[0];
+  for (let i = 0; i < st._routeSegs.length; i++) {
+    if (st.mapDist <= st._routeSegs[i].acc + st._routeSegs[i].len) {
+      seg = st._routeSegs[i];
+      break;
+    }
+  }
+  const f = seg.len > 0 ? (st.mapDist - seg.acc) / seg.len : 0;
+  st.mapX = seg.x0 + seg.dx * f;
+  st.mapY = seg.y0 + seg.dy * f;
+
+  // Smooth target heading (0 = North/+Y, clockwise in radians)
+  const targetH = Math.atan2(seg.dx, seg.dy);
+  let diff = targetH - st.mapHeading;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  st.mapHeading += diff * 0.08;
+  st.mapZone = nearestZone(st.mapX, st.mapY);
+
+  // Dynamic NFS Most Wanted speed zoom (pixels per meter)
+  const targetZoom = st.mapAutoZoom
+    ? Math.max(0.085, Math.min(0.24, 0.22 - (st.speed / 150) * 0.12))
+    : st.mapManualZoom;
+  st.mapZoom += (targetZoom - st.mapZoom) * 0.08;
+}
+
+function drawBotMap(ctx) {
+  const mx = 4, my = 32, mw = 248, mh = 156;
+  const cx = mx + mw / 2;
+  const cy = my + mh * 0.60; // Slightly below center like NFS Most Wanted
+
+  // Clip to map viewport
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(mx, my, mw, mh);
+  ctx.clip();
+
+  // NFS Most Wanted dark charcoal-slate radar background
+  fill(ctx, mx, my, mw, mh, '#0d1116');
+
+  // Subtle concentric radar rings around player
+  ctx.strokeStyle = '#18202a';
+  ctx.lineWidth = 1;
+  for (const r of [28, 58, 90, 124]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // World-to-screen transform (heading-up rotation)
+  const angle = st.mapHeadingUp ? st.mapHeading : 0;
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+  const scale = st.mapZoom; // px per meter
+  const viewR = Math.max(mw, mh) / scale * 0.95;
+
+  function toScreen(wx, wy) {
+    const dx = wx - st.mapX;
+    const dy = wy - st.mapY;
+    // Rotate so heading points straight up (-Y on screen)
+    const rx = dx * cosA - dy * sinA;
+    const ry = dx * sinA + dy * cosA;
+    return [cx + rx * scale, cy - ry * scale];
+  }
+
+  if (typeof VALENCIA_ROADS !== 'undefined') {
+    const showRes = scale >= 0.135;
+    // Draw roads in order (residential -> secondary -> primary -> highway)
+    // For highways & primaries we draw dark casing first, then colored core!
+    const styles = [
+      { w: 5.5, col: '#07090c', coreW: 3.2, coreCol: '#e8a828' }, // 0: Autopistas (Most Wanted amber-gold)
+      { w: 4.0, col: '#07090c', coreW: 2.2, coreCol: '#d4dde8' }, // 1: Avenidas principales
+      { w: 0,   col: '',        coreW: 1.4, coreCol: '#607084' }, // 2: Secundarias / Terciarias
+      { w: 0,   col: '',        coreW: 1.0, coreCol: '#29323e' }, // 3: Residenciales
+    ];
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < VALENCIA_ROADS.length; i++) {
+      const road = VALENCIA_ROADS[i];
+      const cls = road[0];
+      if (cls === 3 && !showRes) continue;
+
+      // Quick coarse reject using first point
+      const x0 = road[1], y0 = road[2];
+      if (Math.abs(x0 - st.mapX) > viewR + 900 || Math.abs(y0 - st.mapY) > viewR + 900) continue;
+
+      const s = styles[cls];
+      ctx.beginPath();
+      const [sx0, sy0] = toScreen(x0, y0);
+      ctx.moveTo(sx0, sy0);
+      for (let j = 3; j < road.length; j += 2) {
+        const [sx, sy] = toScreen(road[j], road[j + 1]);
+        ctx.lineTo(sx, sy);
+      }
+      if (s.w > 0) {
+        ctx.strokeStyle = s.col;
+        ctx.lineWidth = s.w;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = s.coreCol;
+      ctx.lineWidth = s.coreW;
+      ctx.stroke();
+    }
+  } else {
+    txt(ctx, cx, cy - 10, 'CARGANDO MAPA VALENCIA...', C.AMBER, 8, 'center');
+  }
+
+  // Forward sight cone (subtle NFS radar sweep)
+  const coneGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 38);
+  coneGrad.addColorStop(0, 'rgba(240, 170, 40, 0.28)');
+  coneGrad.addColorStop(1, 'rgba(240, 170, 40, 0.0)');
+  ctx.fillStyle = coneGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, 38, -Math.PI/2 - 0.5, -Math.PI/2 + 0.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pulsing radar ring around player chevron
+  const pulse = (st.frame % 45) / 45;
+  ctx.strokeStyle = `rgba(250, 180, 40, ${(1 - pulse) * 0.55})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6 + pulse * 14, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Player arrow (NFS Most Wanted sharp chevron pointing UP)
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (!st.mapHeadingUp) ctx.rotate(st.mapHeading);
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.lineTo(6, 6);
+  ctx.lineTo(0, 3);
+  ctx.lineTo(-6, 6);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = '#080a0e';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // North indicator pill orbiting top-left corner
+  const nx = mx + 18, ny = my + 18;
+  ctx.fillStyle = 'rgba(13, 16, 22, 0.85)';
+  ctx.beginPath(); ctx.arc(nx, ny, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#e8a828'; ctx.lineWidth = 1; ctx.stroke();
+  const nAng = st.mapHeadingUp ? -st.mapHeading : 0;
+  const px = nx + Math.sin(nAng) * 7, py = ny - Math.cos(nAng) * 7;
+  ctx.fillStyle = C.RED;
+  ctx.beginPath(); ctx.arc(px, py, 2, 0, Math.PI * 2); ctx.fill();
+  txt(ctx, nx, ny - 4, 'N', C.WHITE, 7, 'center');
+
+  // Top-right HUD pill: GPS status + zoom buttons
+  fill(ctx, mx + mw - 56, my + 4, 52, 13, 'rgba(13,16,22,0.85)');
+  rect(ctx, mx + mw - 56, my + 4, 52, 13, '#e8a828');
+  txt(ctx, mx + mw - 30, my + 7, st.demo ? 'GPS DEMO' : 'GPS FIX', '#f5c24c', 7, 'center');
+
+  // Zoom +/- touch buttons on bottom-right
+  fill(ctx, mx + mw - 22, my + mh - 46, 18, 18, 'rgba(18,22,30,0.88)');
+  rect(ctx, mx + mw - 22, my + mh - 46, 18, 18, C.BORDER);
+  txt(ctx, mx + mw - 13, my + mh - 42, '+', C.WHITE, 10, 'center');
+
+  fill(ctx, mx + mw - 22, my + mh - 24, 18, 18, 'rgba(18,22,30,0.88)');
+  rect(ctx, mx + mw - 22, my + mh - 24, 18, 18, C.BORDER);
+  txt(ctx, mx + mw - 13, my + mh - 20, '-', C.WHITE, 10, 'center');
+
+  // Bottom-left Most Wanted zone banner
+  fill(ctx, mx + 4, my + mh - 18, 148, 14, 'rgba(13,16,22,0.88)');
+  fill(ctx, mx + 4, my + mh - 18, 3, 14, '#e8a828');
+  txt(ctx, mx + 10, my + mh - 15, 'VALENCIA · ' + st.mapZone, '#e8edf5', 7, 'left');
+
+  ctx.restore();
+
+  // Outer Most Wanted angular metallic/gold frame
+  rect(ctx, mx, my, mw, mh, '#3a4556');
+  fill(ctx, mx, my, 18, 2, '#e8a828');
+  fill(ctx, mx, my, 2, 14, '#e8a828');
+  fill(ctx, mx + mw - 18, my + mh - 2, 18, 2, '#e8a828');
+  fill(ctx, mx + mw - 2, my + mh - 14, 2, 14, '#e8a828');
+}
+
+function drawBot(ctx){
+  fill(ctx,0,0,256,192,C.BG);
+  const names=['MAPA','GRAL','TACO','CIL','DTC','SET'];
+  for(let i=0;i<6;i++){
+    const x=4+i*42, act=st.tab===i;
+    const accent = (i===0) ? '#e8a828' : C.CYAN;
+    fill(ctx,x,6,40,20,act?C.CARD:C.CARD_D);
+    rect(ctx,x,6,40,20,act?accent:C.BORDER);
+    if(act) fill(ctx,x+1,7,38,1,accent);
+    txt(ctx,x+20,12,names[i],act?C.WHITE:C.MUTED,8,'center');
+  }
+  fill(ctx,4,29,248,1,C.DIM);
+
+  if(st.tab===0){
+    drawBotMap(ctx);
+  } else if(st.tab===1){
+    drawMiniStat(ctx,6,34,'RPM',''+Math.round(st.rpm),C.WHITE);
+    drawMiniStat(ctx,132,34,'COOLANT',st.coolant+'°C',tempCol(st.coolant));
+    drawMiniStat(ctx,6,65,'IAT',st.iat+'°C',C.WHITE);
+    drawMiniStat(ctx,132,65,'MAF',st.maf.toFixed(1)+'g/s',C.WHITE);
+    drawMiniStat(ctx,6,96,'TPS',Math.round(st.tps)+'%',C.CYAN);
+    drawMiniStat(ctx,132,96,'CARGA',Math.round(st.load)+'%',C.WHITE);
+    drawMiniStat(ctx,6,127,'STFT',(st.stft>=0?'+':'')+st.stft.toFixed(1)+'%',C.WHITE);
+    drawMiniStat(ctx,132,127,'LTFT',(st.ltft>=0?'+':'')+st.ltft.toFixed(1)+'%',C.WHITE);
+    fill(ctx,6,160,244,24,C.CARD_D); rect(ctx,6,160,244,24,C.DIM);
+    txt(ctx,128,168,'MAX:'+Math.round(st.maxSpeed)+'KMH  '+Math.round(st.maxRpm)+'RPM  '+st.maxTemp+'°C',C.MUTED,8,'center');
+  } else if(st.tab===2){
+    const rows=[
+      ['SHIFT LIGHT', st.shiftRpm+' RPM', C.AMBER],
+      ['MAX RPM', Math.round(st.maxRpm)+' RPM', C.WHITE],
+      ['MAX TEMP', st.maxTemp+'°C', tempCol(st.maxTemp)],
+      ['CONSUMO', st.l100.toFixed(1)+' L/100', C.CYAN]
+    ];
+    rows.forEach((r,i)=>{
+      const y=35+i*28;
+      fill(ctx,8,y,240,23,C.CARD); rect(ctx,8,y,240,23,C.DIM);
+      txt(ctx,15,y+7,r[0],C.MUTED,8); txt(ctx,241,y+7,r[1],r[2],8,'right');
+    });
+    fill(ctx,8,154,142,26,C.CARD_D); rect(ctx,8,154,142,26,st.demo?C.CYAN:C.GREEN);
+    txt(ctx,79,163,st.demo?'MODO DEMO ACTIVO':'ESP32 CONECTADO',st.demo?C.CYAN:C.GREEN,8,'center');
+    fill(ctx,158,154,90,26,C.CARD); rect(ctx,158,154,90,26,C.BORDER);
+    txt(ctx,203,163,'RECONECTAR',C.WHITE,8,'center');
+  } else if(st.tab===3){
+    for(let i=0;i<4;i++){
+      const x=8+(i%2)*124, y=36+Math.floor(i/2)*58;
+      const cs=st.cylSt[i], cc=cylCol(cs);
+      fill(ctx,x,y,116,52,cs===2?C.AMBER_D:C.CARD);
+      rect(ctx,x,y,116,52,cs===2?C.AMBER:C.BORDER);
+      txt(ctx,x+8,y+8,'CIL '+(i+1),C.WHITE,14);
+      fill(ctx,x+76,y+8,34,15,C.CARD_D); rect(ctx,x+76,y+8,34,15,cc);
+      txt(ctx,x+93,y+11,cylLbl(cs),cc,8,'center');
+      txt(ctx,x+8,y+34,'MISF: '+st.misf[i],C.MUTED,9);
+    }
+    fill(ctx,8,156,240,26,C.CARD_D); rect(ctx,8,156,240,26,C.DIM);
+    txt(ctx,16,165,'SOLO LECTURA',C.MUTED,8);
+    txt(ctx,240,165,'DTC: 0 CODIGOS',C.GREEN,8,'right');
+  } else if(st.tab===4){
+    fill(ctx,12,56,232,76,C.CARD); rect(ctx,12,56,232,76,C.GREEN);
+    txt(ctx,128,77,'SIN CODIGOS DE FALLA',C.GREEN,9,'center');
+    txt(ctx,128,97,'MOTOR 2NZ-FE OK',C.MUTED,8,'center');
+  } else {
+    fill(ctx,8,38,240,28,C.CARD); rect(ctx,8,38,240,28,C.DIM);
+    txt(ctx,16,48,'MODO DEMO',C.WHITE,8);
+    fill(ctx,178,43,62,18,st.demo?C.CYAN:C.CARD_D); rect(ctx,178,43,62,18,st.demo?C.CYAN:C.BORDER);
+    txt(ctx,209,48,st.demo?'ACTIVO':'OFF',st.demo?C.BG:C.MUTED,8,'center');
+
+    fill(ctx,8,74,240,28,C.CARD); rect(ctx,8,74,240,28,C.DIM);
+    txt(ctx,16,84,'SHIFT RPM',C.WHITE,8);
+    fill(ctx,134,79,24,18,C.CARD_D); rect(ctx,134,79,24,18,C.BORDER); txt(ctx,146,84,'-',C.WHITE,9,'center');
+    txt(ctx,186,84,''+st.shiftRpm,C.AMBER,9,'center');
+    fill(ctx,216,79,24,18,C.CARD_D); rect(ctx,216,79,24,18,C.BORDER); txt(ctx,228,84,'+',C.WHITE,9,'center');
+
+    fill(ctx,8,110,240,32,C.CARD_D); rect(ctx,8,110,240,32,C.DIM);
+    txt(ctx,16,116,'RED: YarisDS (ABIERTA)',C.MUTED,8);
+    txt(ctx,16,128,'UDP: 192.168.4.1:4210',C.CYAN,8);
+
+    fill(ctx,8,152,240,28,C.CARD); rect(ctx,8,152,240,28,C.CYAN);
+    txt(ctx,128,161,'RECONECTAR WIFI ESP32',C.WHITE,8,'center');
+  }
+}
+
+botC.addEventListener('click', e=>{
+  const r=botC.getBoundingClientRect();
+  const tx=(e.clientX-r.left)*(256/r.width), ty=(e.clientY-r.top)*(192/r.height);
+  for(let i=0;i<6;i++){ if(tx>=4+i*42 && tx<44+i*42 && ty>=6 && ty<28) st.tab=i; }
+  if(st.tab===0){
+    // Zoom + / - touch buttons
+    if(tx>=230 && tx<248 && ty>=142 && ty<160){
+      st.mapAutoZoom=false; st.mapManualZoom=Math.min(0.35, st.mapZoom*1.25);
+      document.getElementById('zoomLbl').textContent='MANUAL';
+    }
+    if(tx>=230 && tx<248 && ty>=164 && ty<182){
+      st.mapAutoZoom=false; st.mapManualZoom=Math.max(0.05, st.mapZoom*0.8);
+      document.getElementById('zoomLbl').textContent='MANUAL';
+    }
+  } else if(st.tab===5){
+    if(tx>=178 && tx<240 && ty>=43 && ty<61) st.demo=!st.demo;
+    if(tx>=134 && tx<158 && ty>=79 && ty<97 && st.shiftRpm>4000) st.shiftRpm-=200;
+    if(tx>=216 && tx<240 && ty>=79 && ty<97 && st.shiftRpm<7800) st.shiftRpm+=200;
+  }
+});
+
+function tick(){
+  st.frame++;
+  const t=st.frame*0.03;
+  const w=0.5+0.5*Math.sin(t*0.7);
+  if(st.spike>0){ st.spike--; st.rpm = Math.min(7900, st.rpm + 180); st.speed = Math.min(155, st.speed + 1.2); }
+  else { st.rpm = 850 + w*3600 + 200*Math.sin(t*2.1); st.speed = 20 + w*82; }
+  st.coolant = 87 + Math.round(3*Math.sin(t*0.25));
+  st.tps = 12 + w*48; st.load = 22 + w*42; st.maf = 1.8 + w*4.8;
+  st.stft = 1.5 + 1.2*Math.sin(t*0.9); st.l100 = 5.4 + w*2.4;
+  if(st.rpm>st.maxRpm) st.maxRpm=st.rpm;
+  if(st.speed>st.maxSpeed) st.maxSpeed=st.speed;
+  if(st.coolant>st.maxTemp) st.maxTemp=st.coolant;
+  updateDemoGps();
+
+  const rotEl = document.getElementById('rotLbl');
+  if (rotEl) rotEl.textContent = st.mapHeadingUp ? 'NFS (HEADING)' : 'NORTE ARRIBA';
+
+  if(st.tab===0 || st.tab===1 || st.tab===3 || st.tab===4) drawTopYaris(topCtx);
+  else drawTopDash(topCtx);
+  drawBot(botCtx);
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

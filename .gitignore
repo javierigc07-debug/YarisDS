@@ -1,0 +1,22 @@
+# Build artifacts
+android/build/
+android/*.idsig
+android/*.keystore
+esp32/.pio/
+nds/build/
+nds/*.elf
+
+# Backups & cached map data
+backup/
+tools/osm_cache/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

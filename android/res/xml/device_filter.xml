@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Silicon Labs CP210x (0x10C4 = 4292) - ESP32 DevKit -->
+    <usb-device vendor-id="4292" />
+    <!-- WCH CH340/CH341 (0x1A86 = 6790) -->
+    <usb-device vendor-id="6790" />
+    <!-- FTDI (0x0403 = 1027) -->
+    <usb-device vendor-id="1027" />
+    <!-- Espressif Native USB (0x303A = 12346) -->
+    <usb-device vendor-id="12346" />
+</resources>
