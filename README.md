@@ -2,6 +2,14 @@
 
 Dashboard de telemetría OBD-II en tiempo real y minimapa GPS para **Toyota Yaris**, corriendo nativamente en una **Nintendo DS Lite** mediante un puente **ESP32** (Bluetooth ELM327 + Wi-Fi 802.11b UDP) y una app compañera de **Android** para puente GPS desde el radio del vehículo.
 
+## Capturas
+
+| Minimapa GPS (estilo NFS) | Tacómetro + Shift Light |
+| :---: | :---: |
+| ![Minimapa GPS](docs/screenshots/dashboard_minimap.png) | ![Tacómetro y Shift Light](docs/screenshots/dashboard_telemetry.png) |
+| **Sensores OBD-II en vivo** | **Diagnóstico de cilindros (Mode 06)** |
+| ![Sensores en vivo](docs/screenshots/dashboard_sensors.png) | ![Diagnóstico de cilindros](docs/screenshots/dashboard_cylinders.png) |
+
 ## Arquitectura
 
 ```
